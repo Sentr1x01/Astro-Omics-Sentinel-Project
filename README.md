@@ -1,76 +1,96 @@
 # AstroOmics Sentinel
 
-A cross-species look at how spaceflight changes gene expression, and at how far that change can be predicted from the transcriptome alone.
+A cross-species analysis of how spaceflight alters gene expression, and of how far that alteration can be predicted from the transcriptome.
 
 [![Dashboard](dashboard.gif)](https://youtu.be/kHq2DnDiWSw)
 
 **▶ [Full dashboard walkthrough — 3:42](https://youtu.be/kHq2DnDiWSw)**
 
-## The question
+---
 
-Spaceflight alters gene expression, but most studies look at one species, one tissue, or one mission at a time. That makes it hard to separate a general response to spaceflight from a response particular to one experiment.
+## Overview
 
-This project works across the two kinds of data NASA has released at scale — biomarker panels from human astronauts, and tissue-level transcriptomes from rodents flown on the ISS — and asks three things. Can spaceflight exposure be predicted from gene expression? Is the response the same in every tissue? And do the biomarkers that move in astronauts correspond to genes that move in mice?
+AstroOmics Sentinel examines spaceflight transcriptomics across two species. The rodent side covers 150 mice flown on the ISS, measured across four tissues. The human side covers 28 samples from four astronauts, spanning a panel of 1,090 clinical and molecular measurements.
 
-## What came out of it
+Three questions drive the analysis: whether spaceflight exposure can be recovered from gene expression at all, whether the response is consistent between tissues, and whether the biomarkers that shift in astronauts correspond to genes that shift in mice.
 
-**The response is tissue-dependent, and strikingly so.**
+## Problem
+
+Spaceflight datasets are small and expensive to produce, so analyses tend to pool whatever is available — across tissues, across studies, sometimes across species — on the assumption that the underlying response is shared. Where that assumption fails, pooling does not merely add noise. It can suppress a signal that is genuinely present in part of the data.
+
+Whether the assumption holds across tissues is answerable with what NASA has released, and that is where this analysis begins.
+
+## Approach
+
+Mission duration in days serves as the regression target, predicted from gene expression. Every model is fitted twice, once per tissue and once on the pooled data, which makes the cost of pooling measurable rather than assumed.
+
+A single regression can mislead, so the tissue result is then put to three methods resting on different assumptions:
+
+- **Clustering** of gene response types within muscle
+- **Anomaly detection** across individual mice
+- **Co-expression network analysis** over the genes carrying the signal
+
+Each was run separately, and none was tuned against the others. Convergence between them is treated as corroboration; divergence would have been informative in its own right.
+
+## Results
+
+### Tissue dependence
+
+Rodent regression, per tissue:
 
 | Tissue | Samples | R² | MAE |
 |---|---|---|---|
-| Muscle | 36 | 0.78 | 7.01 |
-| Mammary gland | 43 | 0.71 | 6.51 |
+| Muscle | 36 | **0.78** | 7.01 |
+| Mammary gland | 43 | **0.71** | 6.51 |
 | Spleen | 20 | 0.37 | 9.31 |
 | Brain | 45 | −0.15 | 19.42 |
 
-Muscle and mammary gland carry a clear signal. Spleen is weaker. Brain shows none at this sample size.
+Muscle and mammary gland carry a clear signal. Spleen is weak. Brain falls below zero, meaning the model performs worse than predicting the sample mean, on the largest of the four sample sets.
 
-That spread is the finding. Pooled across all tissues the best model reaches only R² 0.16, which looks like failure until you split it apart and see that two tissues were carrying the signal while two were diluting it. Modelling tissues separately is not a refinement here — it is the difference between seeing something and seeing nothing.
+Pooled across all tissues, the best model reaches R² 0.16 (random forest), with XGBoost at 0.06 and ridge regression at −0.05. The per-tissue figures above are not a refinement of that result; they are its explanation. Two tissues carry the signal and two dilute it, so the pooled estimate understates both.
 
-**Three independent methods point the same way.** Clustering within muscle separates genes into response types that match the regression. Anomaly detection flags individual mice rather than whole tissues. A co-expression network over the muscle signature genes shows structure exactly where the regression says signal lives. Each was run on its own, and they agree.
+The three corroborating methods are consistent with this. Clustering within muscle separates genes into response types matching the regression, anomaly detection flags individual mice rather than whole tissues, and the co-expression network shows structure among the muscle signature genes.
 
-**The human data behaves differently.** On the astronaut biomarker panel, ridge regression reaches R² 0.75 against 0.59 for random forest — one of those cases where the simpler and more interpretable model simply wins.
+### Human biomarker panel
 
-## A correction worth mentioning
+On the astronaut data, ridge regression reaches R² 0.75 (MAE 1.32) against 0.59 (MAE 1.62) for random forest — a case in which the simpler and more interpretable model performs better.
 
-An early version of the rodent regression leaked information across the train/test boundary. It surfaced during validation, was corrected, and the pipeline was rerun.
+### Cross-species comparison
 
-Every number above comes from the corrected run. The original figures are still in the notebook beside them, so the size of the correction is visible rather than tidied away.
-
-## Still open
-
-The direct marker-level comparison — mapping astronaut biomarkers onto their mouse orthologs — hasn't yet produced a correspondence I'd stand behind. The ortholog mapping is being rechecked before any conclusion is drawn from it.
+The direct marker-level comparison, mapping astronaut biomarkers onto mouse orthologs, has not produced a correspondence that can be reported. The ortholog mapping is under verification and no conclusion is drawn from it here.
 
 ## Dashboard
 
-An eighteen-page application covering the mission overview, dataset provenance, per-astronaut analysis, a duration-based risk simulator, plain-language explainers for each method, the rodent cross-species analysis, a muscle tissue explorer, gene biology and co-expression network views, a triangulated confidence score, ortholog mapping, a Mars mission projector, and model performance.
+An eighteen-page application covering mission overview, dataset provenance, data exploration, per-astronaut analysis, a duration-based risk simulator, method explainers for regression, clustering and anomaly detection, the rodent cross-species analysis, a muscle tissue explorer, gene biology and co-expression network views, a triangulated confidence score, ortholog mapping, a Mars mission projector and model performance.
 
-The Mars projector extends the observed response curve from the 0–42 day missions in the data out to 200, 400, 600 and 900 days. It reaches well past anything that has been measured, and is there to frame the question rather than answer it.
+The Mars projector extends the observed response curve from the 0–42 day missions in the data to 200, 400, 600 and 900 days. This extrapolates well beyond the observed range and is presented as illustrative.
 
 ## Data
 
 Ten studies from the [NASA Open Science Data Repository](https://osdr.nasa.gov/): OSD-99, OSD-104, OSD-105, OSD-173, OSD-420, OSD-511, OSD-569, OSD-571, OSD-575 and OSD-656, together with their GLDS equivalents.
 
-The rodent side covers 150 mice across four tissues, with roughly 20,700 genes measured per sample. The human side is a panel of 1,090 clinical and molecular measurements across 28 samples from four astronauts.
+The rodent data covers 150 mice across four tissues, with approximately 20,700 genes measured per sample. The human data is a panel of 1,090 clinical and molecular measurements across 28 samples from four astronauts.
 
-Those accessions are the authoritative record of what was used. The files below are the tables this analysis produced, kept here so the results can be read without rerunning anything.
+These accessions are the authoritative record of what was used.
+
+## Repository contents
 
 ### Result tables
 
 | File | Contents |
 |---|---|
-| `tissue_regression_results.csv` | Per-tissue R² and MAE — the headline result |
+| `tissue_regression_results.csv` | Per-tissue R² and MAE |
 | `rodent_model_comparison.csv` | Random forest, XGBoost and ridge across pooled tissues |
 | `human_model_comparison.csv` | Ridge against random forest on the astronaut panel |
 | `human_results.csv` | Astronaut biomarker panel, 28 samples across 1,090 measurements |
 | `mars_projection.csv` | Observed and projected response magnitude by mission duration |
-| `gene_interpretation.csv` | Ensembl IDs mapped to gene symbols and descriptions |
+| `gene_interpretation.csv` | Ensembl identifiers mapped to gene symbols and descriptions |
 | `ortholog_mapping.csv` | Human biomarkers mapped to mouse orthologs |
 | `gene_network.png` | Muscle gene co-expression network |
 
 ### Expression matrices
 
-The full matrices are large, and GitHub caps browser uploads at 25 MB, so they are stored as separate archives:
+GitHub caps browser uploads at 25 MB, so the full matrices are stored as separate archives:
 
 | Archive | Contents | Shape |
 |---|---|---|
@@ -78,12 +98,20 @@ The full matrices are large, and GitHub caps browser uploads at 25 MB, so they a
 | `rodent_gene_response 1.zip` | Rodent expression matrix, reduced gene set | 151 × 16,384 |
 | `muscle_results.zip` | Muscle expression matrix and confidence scores | 37 × ~20,760 |
 
-Unzip before use. Everything in them regenerates from the OSDR accessions above if you would rather pull the data fresh.
+Unzip before use. All of it regenerates from the OSDR accessions above.
 
-## Where this goes next
+## Limitations
 
-The tissue-dependence result deserves replication across more missions — four tissues from ten studies is a start, not a general claim, and spleen in particular is thin at n=20.
+Sample sizes are small, particularly spleen at n=20. Four tissues drawn from ten studies is insufficient to establish the tissue-dependence result as general.
 
-The cross-species side needs a cleaner ortholog mapping before it can say anything, and more comparable collection conditions between the human and rodent datasets than currently exist.
+Human and rodent data were collected under different protocols, durations and conditions, which constrains what any cross-species comparison can establish independently of the ortholog mapping.
 
-And all of it is computational. The natural next step is the bench.
+The Mars projection extrapolates far beyond the observed 0–42 day range.
+
+All work is computational. Nothing reported here has been validated experimentally.
+
+## Future work
+
+Replication of the tissue-dependence result across additional missions would be the strongest next test, particularly for spleen and brain where the current samples are least informative.
+
+The ortholog mapping requires verification before the cross-species comparison can be completed.
