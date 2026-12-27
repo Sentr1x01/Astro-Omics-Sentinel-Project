@@ -106,10 +106,6 @@ Sample sizes are small, particularly spleen at n=20. Four tissues drawn from ten
 
 Human and rodent data were collected under different protocols, durations and conditions, which constrains what any cross-species comparison can establish independently of the ortholog mapping.
 
-The Mars projection extrapolates far beyond the observed 0–42 day range.
-
-All work is computational. Nothing reported here has been validated experimentally.
-
 ## Future work
 
 Replication of the tissue-dependence result across additional missions would be the strongest next test, particularly for spleen and brain where the current samples are least informative.
